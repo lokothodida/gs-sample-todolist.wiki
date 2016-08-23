@@ -52,12 +52,11 @@ You can use any web component-building library of your choice; Vue, Polymer, Ang
 
 We want to leverage the following things:
 
-* Web components
+* Shared variables from PHP
 * Script modularization
-* Variables from PHP
+* Web components
 
-
-## Variables from PHP
+## Shared variables from PHP
 So there will be some strings that we'll want to echo onto the page that are known from the PHP-end of the plugin. We can directly echo them:
 
 ```php
@@ -133,8 +132,11 @@ Since we'll be loading JavaScript libraries and writing our own scripts, we want
   // Make config available to all other JS modules
   define("config", [], function() { return config; });
 
-  // Allow us to require() JS files from the plugin's /js directory
-  require.config({ baseUrl: config.js_base_url });
+  // RequireJS config
+  require.config({
+    // Allow us to require() JS files from the plugin's /js directory
+    baseUrl: config.js_base_url
+  });
 
   // Initialize the application
   require([/* we will add the dependencies soon */], function() {
@@ -143,6 +145,8 @@ Since we'll be loading JavaScript libraries and writing our own scripts, we want
 })(requirejs);
 </script>
 ```
+
+The result is that we can have our plain JavaScript files and libraries in the plugin's `/js` folder and load them as we need them using RequireJS.
 
 ## Web components
 The idea behind web components is that we can bundle HTML, CSS and JavaScript together and create new, reusable chunks of HTML. So for example, I could create a `<todo>` component that neatly encapsulates all of the display-logic for rendering an individual todo.
