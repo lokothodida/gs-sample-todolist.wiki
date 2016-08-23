@@ -200,7 +200,7 @@ Then, in our index.php file, we can load these components:
 
     // Load vue from a CDN
     paths: {
-      "vue": "https://cdnjs.cloudflare.com/ajax/libs/vue/1.0.26/vue.js",
+      "vue": "https://cdnjs.cloudflare.com/ajax/libs/vue/1.0.26/vue",
     },
   });
 
