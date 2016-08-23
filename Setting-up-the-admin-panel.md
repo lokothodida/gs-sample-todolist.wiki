@@ -209,8 +209,8 @@ Then, in our index.php file, we can load these components:
   });
 
   // Initialize the application
-  require(["vue", /* we will add the dependencies soon */], function(Vue) {
-    // Initialize using Vue
+  require(["vue", "components/todo", /* ... */], function(Vue, todoComponent) {
+    // Initialize app using Vue
   });
 })(requirejs);
 </script>
@@ -231,6 +231,10 @@ And in the component files themselves, the JavaScript can be wrapped in a `defin
 <script>
 define("components/todo", ["vue"], function(Vue) {
   // Use Vue to define the component...
+  var component = { /* */ };
+
+  // Export the module
+  return component;
 });
 </script>
 ```
