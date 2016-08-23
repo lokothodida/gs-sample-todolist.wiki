@@ -48,7 +48,7 @@ So, imagine the following kind of markup:
 </div>
 ```
 
-You can use any web component-building library of your choice; Vue, Polymer, Angular, React, Knockout, etc... The point is that we can create each of these pieces as components with their own logic, and pass data down to them so that they react accordingly. For this tutorial, I shall use Vue (as that is my current favourite), but the principles apply to any of the aforementioned libraries/frameworks.
+To achieve this, you can use any web component-building library of your choice; Vue, Polymer, Angular, React, Knockout, etc... The point is that we can create each of these pieces as components with their own logic, and pass data down to them so that they react accordingly. For this tutorial, I shall use Vue (as that is my current favourite), but the principles apply to any of the aforementioned libraries/frameworks.
 
 We want to leverage the following things:
 
@@ -130,7 +130,7 @@ Since we'll be loading JavaScript libraries and writing our own scripts, we want
   var config = <?php todolist_js_config(true); ?>;
 
   // Make config available to all other JS modules
-  define("config", [], function() { return config; });
+  define("config", [], function() { return config });
 
   // RequireJS config
   require.config({
@@ -139,22 +139,32 @@ Since we'll be loading JavaScript libraries and writing our own scripts, we want
   });
 
   // Initialize the application
-  require([/* we will add the dependencies soon */], function() {
-    // Initialize
-  });
+  require(["app"], function(app) { app.init() });
 })(requirejs);
 </script>
+```
+
+Then create an `app.js` file in your `js` folder, and have it define the initialization:
+
+```javascript
+define([/* dependency list */], function(/* dependencies */) {
+  function init() {
+    // ...
+  }
+
+  return { init: init };
+});
 ```
 
 The result is that we can have our plain JavaScript files and libraries in the plugin's `/js` folder and load them as we need them using RequireJS.
 
 ## Web components
-The idea behind web components is that we can bundle HTML, CSS and JavaScript together and create new, reusable chunks of HTML. So for example, I could create a `<todo>` component that neatly encapsulates all of the display-logic for rendering an individual todo.
+The idea behind web components is that we can bundle HTML, CSS and JavaScript together and create new, reusable chunks of HTML. So for example, we could create a `<todo>` component that neatly encapsulates all of the display-logic for rendering an individual todo.
 
-VueJS's ideal way of building your components involves having your HTML, CSS and JavaScript together in one (`.vue`) file:
+Let's say that you had all of your encapsulation in one file:
 
 ```html
-<!--todo.vue-->
+<!--todo component-->
 <style>
   /* CSS */
 </style>
@@ -168,58 +178,32 @@ VueJS's ideal way of building your components involves having your HTML, CSS and
 </script>
 ```
 
-But this requires a build step (via `vueify`) to pull out the styles, templates and scripts and parse them accordingly. However, we can leverage our server-side PHP and the `define()` method that comes with RequireJS to have quite an elegant solution.
+This is not dissimilar to the official Web components specification. The question is, how do you load these components, and ensure that the JavaScript actually processes in the correct order?
 
-Assume that we save our components to a `/components` folder in our plugin. Create a PHP function that echos the contents of a component file:
+Here's a solution (and it is applicable for any web component library/framework you decide to use). Create a PHP function that loads the contents of your component files:
 
 ```php
-// Load a (.vue) component
+// Load a component
 function todolist_component($name) {
-  $content = @file_get_contents(TODOLIST_PLUGINPATH . 'components/' . $name . '.vue');
+  $content = @file_get_contents(TODOLIST_PLUGINPATH . 'components/' . $name');
   echo $content;
 }
 ```
 
-Then, in our index.php file, we can load these components:
+You print the components on the page (`index.php`) with PHP:
 
 ```html
 <!--load components-->
 <?php todolist_component('todo'); ?>
-
-...
-
-<script>
-// Protect the scope of your variables
-(function(require) {
-  // Define the configuration object (passing on the PHP variables)
-  var config = <?php todolist_js_config(true); ?>;
-
-  // Make config available to all other JS modules
-  define("config", [], function() { return config; });
-
-  // RequireJS config
-  require.config({
-    // Allow us to require() JS files from the plugin's /js directory
-    baseUrl: config.js_base_url,
-
-    // Load vue from a CDN
-    paths: {
-      "vue": "https://cdnjs.cloudflare.com/ajax/libs/vue/1.0.26/vue",
-    },
-  });
-
-  // Initialize the application
-  require(["vue", "components/todo", /* ... */], function(Vue, todoComponent) {
-    // Initialize app using Vue
-  });
-})(requirejs);
-</script>
+<!--...-->
 ```
 
-And in the component files themselves, the JavaScript can be wrapped in a `define` module, which will protect its scope, and allow us not to worry about the order that the modules are loaded:
+You load your components library however you see fit (i.e. locally or via CDN; if the latter, you can add them to the RequireJS config `paths` object with `paths: { "libname": "cdn/path/to/lib", ... }`
+
+Then in your component's `<script>`, you simply wrap the code as an AMD module:
 
 ```html
-<!--todo.vue-->
+<!--todo component-->
 <style>
   /* CSS */
 </style>
@@ -229,53 +213,11 @@ And in the component files themselves, the JavaScript can be wrapped in a `defin
 </template>
 
 <script>
+// <todo> as a Vue component
 define("components/todo", ["vue"], function(Vue) {
-  // Use Vue to define the component...
-  var component = { /* */ };
-
-  // Export the module
-  return component;
+  // ...
 });
 </script>
 ```
 
-```html
-<!-- app root -->
-<div id="todolist">
-  <app></app>
-</div>
-
-<!--web components library (vuejs)-->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/vue/1.0.26/vue.js"></script>
-
-<!--module loader (requirejs) - using this, we won't need to worry about the order that the components are loaded -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.2.0/require.js"></script>
-
-<!--load the components-->
-<?php todolist_component("app"); ?>
-<?php todolist_component("status"); ?>
-<?php todolist_component("todo"); ?>
-
-<!--main script-->
-<script>
-// Protect the scope of your variables
-(function(require) {
-  // Define the configuration object (passing on the PHP variables)
-  var config = <?php todolist_js_config(true); ?>;
-
-  // Make config available to all other JS modules
-  define("config", [], function() { return config; });
-
-  // Allow us to require() JS files from the plugin's /js directory
-  require.config({ baseUrl: config.js_base_url });
-
-  // Initialize the application
-  require(["components/app"], function(app) {
-    new Vue({
-      el: "#todolist",
-      components: { app: app },
-    });
-  });
-})(requirejs);
-</script>
-```
+So in the end, we've elegantly leveraged all three desires: we can use any web component library that we want, whilst sharing the necessary PHP variables (in particular, the I18N hashes), and keep our codebase nice and modularised!
