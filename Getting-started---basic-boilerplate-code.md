@@ -1,4 +1,4 @@
-# Getting started: basic boilerplate code
+# Getting started - basic boilerplate code
 All GetSimple plugins require a file that registers information about the plugin. This is kept in the `/plugins` folder, with the plugin ID usually given by the name of the registration file (e.g. `todolist.php`).
 
 So in our `todolist.php` file, we will create some useful constants and define some utility functions (that will be used in various parts of the plugin), and then register our plugin, so that it can properly be installed.
